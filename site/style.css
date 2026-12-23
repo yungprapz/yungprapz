@@ -1,0 +1,80 @@
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --bg: #1c1b19;
+  --text: #aaa69d;
+  --bright: #f7f4ea;
+  --accent: #f3e27a;
+  --line: #3a3833;
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.6 "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--bright); text-decoration: none; }
+a:hover { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+p { margin: 0 0 14px; }
+h1, h2 { margin: 0; color: var(--bright); font-size: 15px; font-weight: 500; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 560px);
+  column-gap: 40px;
+  margin-left: max(40px, calc(50vw - 430px));
+  padding: 120px 40px 80px 0;
+}
+
+.name { grid-column: 2; margin-bottom: 24px; color: var(--bright); font-weight: 500; }
+
+nav { text-align: right; }
+nav a { display: block; margin-bottom: 4px; color: var(--text); }
+nav a[aria-current] { color: var(--bright); font-weight: 500; }
+
+.open { color: var(--accent); }
+
+.links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 32px; }
+
+/* Work and Thinking */
+.entry { margin-bottom: 30px; }
+.entry p { margin: 4px 0 0; }
+.entry .meta { margin: 0; font-size: 13px; }
+.entry strong { color: var(--accent); font-weight: 500; }
+.section { margin: 44px 0 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+
+/* London */
+.london { position: fixed; right: 32px; bottom: 28px; width: 300px; margin: 0; text-align: center; font-size: 13px; }
+.london canvas { display: block; width: 100%; border-radius: 6px; image-rendering: pixelated; }
+.london figcaption { margin-top: 10px; }
+
+@media (max-width: 1339px) {
+  .layout { margin-left: max(24px, calc(50vw - 600px)); }
+}
+
+@media (max-width: 1119px) {
+  .layout { margin-left: auto; margin-right: auto; max-width: 785px; padding: 90px 40px 48px; }
+  .london { position: static; margin: 0 auto 56px; }
+}
+
+@media (max-width: 640px) {
+  .layout { display: block; padding: 44px 22px 40px; }
+  .name { display: block; margin-bottom: 14px; }
+  nav { display: flex; gap: 22px; margin-bottom: 26px; text-align: left; }
+  nav a { margin: 0; padding: 8px 0; }
+  .links a { padding: 6px 0; }
+}
