@@ -57,10 +57,15 @@ nav a[aria-current] { color: var(--bright); font-weight: 500; }
 .entry strong { color: var(--accent); font-weight: 500; }
 .section { margin: 44px 0 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 
-/* London */
-.london { position: fixed; right: 32px; bottom: 28px; width: 300px; margin: 0; text-align: center; font-size: 13px; }
-.london canvas { display: block; width: 100%; border-radius: 6px; image-rendering: pixelated; }
-.london figcaption { margin-top: 10px; }
+/* City scenes */
+.city { position: fixed; right: 32px; bottom: 28px; width: 300px; margin: 0; text-align: center; font-size: 13px; }
+.city canvas { display: block; width: 100%; border-radius: 6px; image-rendering: pixelated; }
+.city figcaption { margin-top: 10px; }
+.cities { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
+.cities button { padding: 6px; border: 0; background: none; color: var(--text); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.cities button:hover { color: var(--accent); }
+.cities button[aria-pressed="true"] { color: var(--bright); font-weight: 500; }
+.cities button:focus-visible { outline: 2px solid var(--accent); border-radius: 2px; }
 
 @media (max-width: 1339px) {
   .layout { margin-left: max(24px, calc(50vw - 600px)); }
@@ -68,7 +73,7 @@ nav a[aria-current] { color: var(--bright); font-weight: 500; }
 
 @media (max-width: 1119px) {
   .layout { margin-left: auto; margin-right: auto; max-width: 785px; padding: 90px 40px 48px; }
-  .london { position: static; margin: 0 auto 56px; }
+  .city { position: static; margin: 0 auto 56px; }
 }
 
 @media (max-width: 640px) {

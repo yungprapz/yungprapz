@@ -1,0 +1,378 @@
+// Four small pixel cities. The sky, windows and seasons follow the real local time.
+(() => {
+  const canvas = document.getElementById("city");
+  if (!canvas) return;
+  const c = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+
+  const SKY = {
+    day:   { bands: ["#7fb4d6", "#93c2dd", "#abd0e2", "#c6dfe6"], far: "#86a9bb", lit: false },
+    dusk:  { bands: ["#46406f", "#7f5480", "#c8737a", "#f0aa73"], far: "#59446b", lit: true },
+    night: { bands: ["#10142b", "#151b38", "#1c2445", "#263052"], far: "#2f3a5e", lit: true },
+  };
+
+  // ---- Shared pieces ----
+
+  function windows(x, y, cols, dx, lit, seed) {
+    for (let i = 0; i < cols; i++) {
+      const on = lit && (i + seed) % 3 !== 0;
+      r(x + i * dx - 1, y - 1, 8, 11, "#e9e2d0");
+      r(x + i * dx, y, 6, 9, on ? "#f7cf6b" : "#40536a");
+      r(x + i * dx, y + 4, 6, 1, "#e9e2d0");
+    }
+  }
+
+  function gable(x, y, w, col, trim) {
+    for (let i = 0; i < w / 2; i++) r(x + w / 2 - i - 1, y + i, 2 * i + 2, 1, col);
+    for (let i = 0; i <= w / 2; i++) { r(x + w / 2 - i - 1, y + i - 1, 2, 2, trim); r(x + w / 2 + i - 1, y + i - 1, 2, 2, trim); }
+  }
+
+  const FONT = {
+    P: ["111", "101", "111", "100", "100"], I: ["111", "010", "010", "010", "111"], Z: ["111", "001", "010", "100", "111"],
+    A: ["010", "101", "111", "101", "101"], D: ["110", "101", "101", "101", "110"], O: ["111", "101", "101", "101", "111"],
+    N: ["111", "101", "101", "101", "101"], U: ["101", "101", "101", "101", "111"], T: ["111", "010", "010", "010", "010"],
+    S: ["111", "100", "111", "001", "111"], C: ["111", "100", "100", "100", "111"],
+  };
+  const sign = (text, x, y, col) => [...text].forEach((ch, n) =>
+    FONT[ch].forEach((row, j) => [...row].forEach((v, i) => { if (v === "1") r(x + n * 4 + i, y + j, 1, 1, col); })));
+
+  // Shop front, 50 wide, with a named sign and a striped awning
+  function shop(x, wall, trim, name, a, b, lit) {
+    r(x, 68, 50, 40, wall); r(x - 1, 66, 52, 3, trim);
+    r(x + 4, 72, 42, 9, trim); sign(name, x + 25 - name.length * 2, 74, "#f7f4ea");
+    r(x + 3, 91, 32, 14, lit ? "#f9d77e" : "#7d97a6"); r(x + 18, 91, 1, 14, trim);
+    r(x + 38, 90, 9, 18, trim); r(x + 40, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
+    for (let i = 0; i < 12; i++) r(x + 1 + i * 4, 83, 4, 6, i % 2 ? b : a);
+  }
+
+  function road() {
+    r(0, 108, W, 6, "#8d8a83"); r(0, 113, W, 1, "#6c6963"); r(0, 114, W, H - 114, "#3a3b40");
+    for (let x = 4; x < W; x += 18) r(x, 123, 9, 1, "#c9c5b8");
+  }
+
+  function dog(f, x) {
+    const up = Math.floor(f / 3) % 2, y = 103, b = "#a8662c";
+    r(x, y, 9, 4, b); r(x, y + 4, 2, 3, b); r(x + 7, y + 4, 2, 3, b);
+    r(x + 8, y - 4, 5, 5, b); r(x + 8, y - 4, 2, 4, "#6a3f19"); r(x + 13, y - 1, 1, 1, "#1c1b19"); r(x + 11, y - 3, 1, 1, "#1c1b19");
+    r(x + 7, y, 2, 1, "#c5281c"); r(x - 1, y - 1 - up, 1, 2, b); r(x - 2, y - 2 - up, 1, 1, b);
+  }
+
+  function car(x, y, body) {
+    r(x, y + 4, 30, 6, body); r(x + 6, y, 16, 4, body);
+    r(x + 8, y + 1, 5, 3, "#26364f"); r(x + 15, y + 1, 5, 3, "#26364f");
+    r(x + 29, y + 5, 1, 2, "#ffe9a8"); r(x, y + 5, 1, 2, "#c5281c");
+    for (const w of [4, 21]) { r(x + w, y + 7, 5, 5, "#0d0d0d"); r(x + w + 2, y + 9, 1, 1, "#999999"); }
+  }
+
+  function bike(x, frame, top, f) {
+    const y = 122, k = Math.floor(f / 2) % 2;
+    for (const w of [0, 11]) { r(x + w, y, 5, 5, "#0d0d0d"); r(x + w + 1, y + 1, 3, 3, "#8d8a83"); }
+    r(x + 3, y - 1, 10, 1, frame); r(x + 5, y, 4, 1, frame); r(x + 12, y - 4, 1, 5, frame);
+    r(x + 5, y - 8, 5, 6, top); r(x + 9, y - 6, 4, 1, top); r(x + 7, y - 2, 2, 4 + k, "#26364f");
+    r(x + 7, y - 12, 4, 4, "#a8704a"); r(x + 6, y - 13, 5, 2, "#f7f4ea");
+  }
+
+  // ---- London ----
+
+  function londonSkyline(col) {
+    // Elizabeth Tower
+    r(12, 34, 9, 60, col); r(11, 32, 11, 3, col); r(13, 27, 7, 5, col); r(15, 22, 3, 5, col); r(16, 18, 1, 4, col);
+    // St Paul's
+    r(43, 50, 26, 44, col); r(48, 45, 16, 5, col); r(50, 41, 12, 4, col); r(53, 38, 6, 3, col); r(55, 31, 2, 7, col);
+    // The Shard
+    for (let i = 0; i < 70; i++) { const w = 1 + Math.floor(i / 5); r(90 - w / 2, 14 + i, w, 1, col); }
+    // The Gherkin
+    [4, 7, 9, 11, 12, 13, 13, 13, 13, 12, 12].forEach((w, i) => r(146 - w / 2, 36 + i * 5, w, 5, col));
+  }
+
+  function londonStreet(lit, f) {
+    // Brick terrace
+    r(4, 57, 44, 51, "#9c4f3c");
+    for (let y = 60; y < 106; y += 4) for (let x = 4 + (y % 8 ? 0 : 3); x < 46; x += 7) r(x, y, 3, 1, "#864231");
+    r(3, 55, 46, 3, "#d8cfbb"); r(8, 48, 8, 7, "#7d3e2f"); r(9, 46, 2, 2, "#c4734f"); r(13, 46, 2, 2, "#c4734f");
+    windows(9, 63, 3, 14, lit, 1); windows(9, 80, 3, 14, lit, 2);
+    r(20, 94, 10, 14, "#e9e2d0"); r(21, 95, 8, 13, "#2f5d50"); r(27, 101, 1, 1, "#f3e27a");
+    // Noodle shop
+    r(48, 62, 50, 46, "#3b4a5c"); r(47, 60, 52, 3, "#2b3746");
+    windows(54, 67, 3, 16, lit, 1);
+    r(51, 91, 32, 14, lit ? "#f9d77e" : "#7d97a6"); r(66, 91, 1, 14, "#2b3746");
+    r(86, 90, 9, 18, "#b5402f"); r(88, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
+    for (let i = 0; i < 12; i++) r(49 + i * 4, 82, 4, 7, i % 2 ? "#f7f4ea" : "#f3c93f");
+    // Bowl in the shop window, with steam
+    r(53, 99, 11, 2, "#c0392b"); r(54, 101, 9, 2, "#c0392b"); r(56, 103, 5, 1, "#8f2a20"); r(54, 98, 9, 1, "#fff3c4");
+    const s = Math.floor(f / 5) % 2; r(56 + s, 93, 1, 3, "#ffffff"); r(60 - s, 92, 1, 3, "#ffffff");
+    // Stucco house
+    r(98, 52, 38, 56, "#e6dfcf"); r(97, 50, 40, 3, "#cfc6b2"); r(98, 88, 38, 1, "#cfc6b2");
+    windows(104, 58, 2, 18, lit, 1); windows(104, 74, 2, 18, lit, 2);
+    r(102, 92, 10, 16, "#cfc6b2"); r(103, 93, 8, 15, "#26364f");
+    // Phone box
+    r(141, 86, 13, 22, "#c5281c"); r(140, 85, 15, 2, "#a11d13"); r(143, 90, 9, 14, lit ? "#ffe9a8" : "#a9c4cf");
+    for (let i = 0; i < 3; i++) r(143, 93 + i * 4, 9, 1, "#c5281c");
+    r(147, 90, 1, 14, "#c5281c");
+  }
+
+  function bus(x) {
+    r(x, 94, 42, 23, "#c5281c"); r(x, 105, 42, 1, "#f7f4ea");
+    for (let i = 0; i < 5; i++) { r(x + 2 + i * 8, 97, 6, 5, "#ffe9a8"); if (i < 4) r(x + 2 + i * 8, 107, 6, 5, "#ffe9a8"); }
+    r(x + 35, 107, 5, 9, "#2b3746");
+    for (const w of [6, 28]) { r(x + w, 114, 6, 6, "#141414"); r(x + w + 2, 116, 2, 2, "#999999"); }
+  }
+
+  function racer(x) {
+    const y = 126;
+    r(x, y - 5, 2, 6, "#1c1b19"); r(x - 1, y - 6, 6, 2, "#f3c93f");
+    r(x + 2, y - 1, 27, 3, "#f3c93f"); r(x + 6, y - 4, 10, 3, "#f3c93f"); r(x + 28, y, 6, 2, "#f3c93f"); r(x + 32, y + 2, 5, 1, "#1c1b19");
+    r(x + 16, y - 4, 3, 3, "#f7f4ea"); r(x + 15, y - 5, 5, 1, "#1c1b19");
+    for (const w of [3, 24]) { r(x + w, y - 1, 6, 6, "#0d0d0d"); r(x + w + 2, y + 1, 2, 2, "#8d8a83"); }
+  }
+
+  // ---- New York ----
+
+  function nycSkyline(col) {
+    // One World Trade
+    for (let i = 0; i < 60; i++) { const w = 8 + Math.floor(i / 12); r(18 - w / 2, 26 + i, w, 1, col); }
+    r(18, 10, 1, 16, col);
+    // Empire State
+    r(60, 36, 20, 60, col); r(63, 29, 14, 7, col); r(66, 23, 8, 6, col); r(68, 18, 4, 5, col); r(70, 8, 1, 10, col);
+    // Chrysler
+    r(107, 38, 13, 50, col); r(108, 34, 11, 4, col); r(109, 30, 9, 4, col); r(111, 26, 5, 4, col); r(112, 22, 3, 4, col); r(113, 13, 1, 9, col);
+    r(36, 46, 14, 50, col); r(88, 48, 12, 50, col); r(140, 42, 14, 60, col); r(128, 56, 10, 50, col);
+  }
+
+  function nycStreet(lit, f) {
+    // Brownstone with a stoop
+    r(4, 56, 36, 52, "#7b4b38"); r(3, 53, 38, 3, "#5d3628"); r(5, 56, 34, 1, "#5d3628");
+    windows(9, 61, 3, 12, lit, 1); windows(9, 77, 3, 12, lit, 2);
+    r(8, 92, 6, 9, lit ? "#f7cf6b" : "#40536a");
+    r(26, 91, 9, 11, "#26364f"); r(25, 90, 11, 1, "#5d3628");
+    for (let i = 0; i < 3; i++) r(24 - i * 2, 102 + i * 2, 12 + i * 2, 2, i % 2 ? "#94604a" : "#a36d55");
+    // Pizza shop, with a pizza in the window
+    shop(41, "#4a5a50", "#2f3b34", "PIZZA", "#c5281c", "#f7f4ea", lit);
+    for (let i = 0; i < 6; i++) r(48 + i, 95 + i, 11 - i * 2, 1, i ? "#f3c93f" : "#a8662c");
+    r(51, 97, 2, 1, "#c5281c"); r(54, 97, 1, 1, "#c5281c"); r(53, 99, 1, 1, "#c5281c");
+    // Walk-up with a fire escape
+    r(92, 48, 42, 60, "#a5523f"); r(91, 46, 44, 3, "#d8cfbb");
+    windows(97, 54, 3, 13, lit, 0); windows(97, 71, 3, 13, lit, 1); windows(97, 88, 1, 13, lit, 1);
+    for (const y of [65, 82]) { r(107, y, 25, 1, "#1c1b19"); r(107, y - 4, 25, 1, "#1c1b19"); for (let x = 107; x < 133; x += 4) r(x, y - 4, 1, 4, "#1c1b19"); }
+    for (let i = 0; i < 16; i++) r(112 + i, 66 + i, 2, 1, "#1c1b19");
+    r(121, 93, 9, 15, "#2f5d50"); r(128, 100, 1, 1, "#f3e27a");
+    // Hot dog cart
+    for (let i = 0; i < 5; i++) r(147 - i * 2, 83 + i, 2 + i * 4, 1, "#f3c93f");
+    r(144, 85, 3, 3, "#2f6db0"); r(149, 85, 3, 3, "#2f6db0"); r(147, 88, 1, 10, "#d8cfbb");
+    r(139, 97, 18, 8, "#c9ced3"); r(139, 97, 18, 1, "#8d959c"); r(142, 100, 8, 2, "#a8662c"); r(142, 101, 8, 1, "#c5281c");
+    r(142, 104, 4, 4, "#141414"); r(152, 104, 4, 4, "#141414");
+    const s = Math.floor(f / 5) % 2; r(152 + s, 92, 1, 3, "#ffffff"); r(155 - s, 91, 1, 3, "#ffffff");
+  }
+
+  function cab(x) {
+    car(x, 107, "#f3c22f"); r(x + 11, 105, 6, 2, "#f7f4ea");
+    for (let i = 0; i < 7; i++) r(x + 2 + i * 4, 113, 2, 1, "#1c1b19");
+  }
+
+  // ---- Toronto ----
+
+  function torontoSkyline(col) {
+    // CN Tower
+    r(72, 4, 1, 20, col); r(71, 14, 3, 12, col); r(70, 24, 5, 3, col); r(66, 30, 13, 3, col); r(65, 33, 15, 3, col); r(67, 36, 11, 2, col);
+    r(70, 27, 5, 70, col); r(69, 52, 7, 40, col);
+    // Downtown towers
+    r(8, 38, 13, 60, col); r(24, 30, 12, 60, col); r(39, 44, 13, 50, col); r(90, 40, 12, 60, col);
+    r(106, 28, 13, 60, col); r(108, 24, 9, 4, col); r(123, 38, 12, 60, col); r(140, 46, 14, 60, col);
+  }
+
+  function torontoStreet(lit, f, m) {
+    const winter = m === 11 || m < 2, autumn = m > 7 && m < 11;
+    // Bay-and-gable house
+    r(4, 66, 40, 42, "#a34a38"); r(4, 56, 22, 12, "#a34a38"); r(26, 62, 19, 4, "#4b4f57");
+    gable(4, 45, 22, "#a34a38", "#f0e7d2");
+    windows(8, 60, 2, 9, lit, 1); windows(8, 76, 2, 9, lit, 2); windows(8, 93, 2, 9, lit, 1); windows(32, 73, 1, 9, lit, 1);
+    r(6, 72, 18, 1, "#f0e7d2"); r(6, 89, 18, 1, "#f0e7d2");
+    r(28, 90, 14, 2, "#f0e7d2"); r(31, 93, 9, 15, "#26364f"); r(38, 100, 1, 1, "#f3e27a");
+    // Donut shop
+    shop(45, "#6b4a3a", "#4a3026", "DONUTS", "#e58aa5", "#f7f4ea", lit);
+    r(52, 95, 8, 8, "#e58aa5"); r(51, 97, 10, 4, "#e58aa5"); r(54, 97, 4, 4, lit ? "#f9d77e" : "#7d97a6");
+    r(53, 96, 1, 1, "#f7f4ea"); r(58, 101, 1, 1, "#f3e27a"); r(59, 97, 1, 1, "#2f6db0"); r(53, 101, 1, 1, "#2f6db0");
+    // Yellow-brick house
+    r(96, 58, 38, 50, "#d3b476"); r(95, 56, 40, 3, "#8a6b3f"); r(96, 74, 38, 1, "#b08f55"); r(96, 90, 38, 1, "#b08f55");
+    windows(102, 62, 2, 19, lit, 0); windows(102, 78, 2, 19, lit, 1); windows(102, 94, 1, 1, lit, 1);
+    r(119, 93, 9, 15, "#7a2f26");
+    // A raccoon comes out on the shop roof after dark
+    if (lit) {
+      const w = Math.floor(f / 10) % 4 === 0 ? 1 : 0;
+      r(74, 60, 9, 5, "#7c7f86"); r(74, 65, 2, 1, "#4a4c52"); r(81, 65, 2, 1, "#4a4c52");
+      r(81, 57, 6, 5, "#9a9da4"); r(81, 56, 1, 1, "#4a4c52"); r(86, 56, 1, 1, "#4a4c52");
+      r(81, 59, 6, 1, "#1c1b19"); r(82, 59, 1, 1, "#f7f4ea"); r(85, 59, 1, 1, "#f7f4ea");
+      for (let i = 0; i < 6; i++) r(73 - i, 61 - (i > 2 ? w + 1 : 0), 1, 2, i % 2 ? "#4a4c52" : "#9a9da4");
+    }
+    // Maple
+    r(146, 84, 3, 24, "#5a4030");
+    if (winter) {
+      for (let i = 0; i < 8; i++) { r(145 - i, 88 - i, 2, 1, "#5a4030"); r(149 + i, 86 - i, 2, 1, "#5a4030"); }
+      r(147, 74, 1, 10, "#5a4030"); r(137, 80, 4, 1, "#f4f7fa"); r(154, 78, 4, 1, "#f4f7fa");
+    } else {
+      const a = autumn ? "#d1492e" : "#4f8a4a", b = autumn ? "#ea8a3a" : "#6ca75d";
+      r(139, 68, 17, 18, a); r(136, 73, 23, 9, a); r(142, 65, 11, 4, a);
+      [[141, 71], [148, 68], [152, 75], [139, 77], [146, 79]].forEach(([x, y]) => r(x, y, 4, 3, b));
+    }
+    if (winter) {
+      const w = "#f4f7fa";
+      r(26, 61, 19, 2, w); r(44, 65, 52, 2, w); r(95, 55, 40, 2, w); r(0, 107, W, 2, w);
+    }
+  }
+
+  function snow(f) {
+    for (let i = 0; i < 40; i++) r((i * 37 + Math.sin(f / 14 + i) * 3 + W) % W, (i * 23 + f * (0.5 + (i % 3) * 0.2)) % H, 1, 1, "#ffffff");
+  }
+
+  function streetcar(x) {
+    r(x + 24, 86, 1, 7, "#1c1b19"); r(x + 20, 86, 9, 1, "#1c1b19");
+    r(x, 94, 58, 22, "#c5281c"); r(x + 1, 93, 56, 1, "#d9d5cb"); r(x, 110, 58, 2, "#f7f4ea");
+    for (let i = 0; i < 6; i++) if (i !== 1 && i !== 4) r(x + 3 + i * 9, 97, 7, 7, "#ffe9a8");
+    for (const d of [12, 39]) { r(x + d, 97, 7, 18, "#2b3746"); r(x + d + 3, 97, 1, 18, "#c5281c"); }
+    for (const w of [5, 23, 48]) r(x + w, 115, 6, 4, "#141414");
+  }
+
+  // ---- San Francisco ----
+
+  function sfSkyline(col, p, f) {
+    // Hills
+    for (let i = 0; i < 160; i++) { const h = 44 + Math.round(6 * Math.sin(i / 17) + 4 * Math.sin(i / 7)); r(i, h + 6, 1, 60, col); }
+    // Transamerica Pyramid and a rounded tower
+    for (let i = 0; i < 70; i++) { const w = 1 + Math.floor(i / 5); r(108 - w / 2, 12 + i, w, 1, col); }
+    r(127, 32, 13, 60, col); r(128, 29, 11, 3, col); r(130, 27, 7, 2, col);
+    // Golden Gate Bridge
+    const o = p === "day" ? "#d2543a" : p === "dusk" ? "#b0402f" : "#8a3a34";
+    for (let i = 0; i < 92; i++) {
+      const d = i < 22 ? 22 - i : i > 66 ? i - 66 : Math.min(i - 22, 66 - i);
+      const y = Math.min(48, 20 + (i < 22 || i > 66 ? d * 1.2 : 28 * (1 - ((i - 44) / 22) ** 2)));
+      r(i, y, 1, 2, o); if (i % 4 === 0) r(i, y, 1, 50 - y, o);
+    }
+    r(0, 49, 92, 2, o);
+    for (const x of [20, 64]) { r(x, 18, 2, 50, o); r(x + 4, 18, 2, 50, o); for (const y of [18, 27, 37]) r(x, y, 6, 2, o); }
+    // Fog
+    c.globalAlpha = p === "night" ? 0.25 : 0.6;
+    const g = Math.sin(f / 60) * 8;
+    r(-20 + g, 44, 74, 4, "#eef2f5"); r(-14 + g, 41, 40, 3, "#eef2f5"); r(34 - g, 50, 80, 4, "#eef2f5"); r(50 - g, 47, 36, 3, "#eef2f5"); r(118 + g, 46, 50, 4, "#eef2f5");
+    c.globalAlpha = 1;
+  }
+
+  function sfStreet(lit) {
+    // Painted Victorians
+    [["#8fb8c9", "#5f8ba0", "#7a2f26"], ["#ecb79d", "#cf8d72", "#2f5d50"], ["#d3dba6", "#a5b073", "#4b3a66"]].forEach(([wall, dark, door], i) => {
+      const x = 3 + i * 31;
+      r(x, 72, 30, 36, wall); gable(x, 57, 30, wall, "#f7f4ea");
+      r(x + 13, 63, 4, 5, lit ? "#f7cf6b" : "#40536a");
+      r(x, 72, 30, 1, "#f7f4ea"); r(x, 89, 30, 1, "#f7f4ea"); r(x + 3, 74, 14, 34, dark);
+      windows(x + 4, 77, 2, 7, lit, i); windows(x + 4, 94, 2, 7, lit, i + 1); windows(x + 21, 77, 1, 1, lit, i + 1);
+      r(x + 20, 91, 8, 11, door); r(x + 19, 102, 10, 2, "#d8cfbb"); r(x + 18, 104, 12, 2, "#c4baa4"); r(x + 17, 106, 13, 2, "#b0a68f");
+    });
+    // Taqueria, with a taco in the window
+    r(97, 64, 38, 44, "#e0a63c"); r(96, 62, 40, 3, "#2f7f7a");
+    r(99, 68, 34, 9, "#2f7f7a"); sign("TACOS", 106, 70, "#f7f4ea");
+    for (let i = 0; i < 9; i++) r(98 + i * 4, 81, 4, 6, i % 2 ? "#f7f4ea" : "#2f7f7a");
+    r(100, 90, 20, 14, lit ? "#f9d77e" : "#7d97a6"); r(123, 90, 9, 18, "#c5281c"); r(125, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
+    r(105, 96, 10, 1, "#6ca75d"); r(107, 95, 6, 1, "#c5281c"); r(104, 97, 12, 2, "#c98b2f"); r(104, 99, 12, 3, "#e9b44c"); r(106, 102, 8, 1, "#e9b44c");
+    // Palm
+    r(147, 74, 3, 34, "#8a6b4a"); for (let y = 77; y < 108; y += 4) r(147, y, 3, 1, "#6d5237");
+    for (let i = 0; i < 9; i++) { const y = 70 + Math.floor((i * i) / 9); r(146 - i, y, 2, 2, "#4f8a4a"); r(149 + i, y, 2, 2, "#4f8a4a"); }
+    for (let i = 0; i < 6; i++) { r(146 - i, 72 + i * 2, 2, 2, "#3d7040"); r(149 + i, 72 + i * 2, 2, 2, "#3d7040"); }
+    r(145, 68, 7, 4, "#6ca75d");
+  }
+
+  function cableCar(x) {
+    r(x - 1, 92, 42, 3, "#f0e7d2"); r(x + 6, 89, 28, 3, "#7a2f26");
+    r(x, 95, 40, 11, "#7a2f26"); r(x, 106, 40, 9, "#2f4f86"); r(x, 106, 40, 1, "#f3c93f"); r(x, 112, 40, 1, "#f3c93f");
+    for (let i = 0; i < 5; i++) r(x + 2 + i * 8, 96, 5, 9, "#ffe9a8");
+    r(x - 2, 113, 44, 2, "#5a4030"); r(x + 7, 115, 5, 4, "#141414"); r(x + 28, 115, 5, 4, "#141414");
+  }
+
+  function driverless(x, f) {
+    car(x, 115, "#f4f7fa"); r(x + 11, 113, 6, 2, "#26364f"); r(x + 13, 111, 2, 2, Math.floor(f / 4) % 2 ? "#6fd0e8" : "#26364f");
+  }
+
+  // ---- The cities ----
+  // rise and set are approximate local hours, January to December.
+  const CITIES = [
+    { name: "London", tz: "Europe/London", dog: 118,
+      rise: [8, 7, 6, 6, 5, 4, 5, 6, 6, 7, 7, 8], set: [16, 17, 18, 20, 21, 21, 21, 20, 19, 18, 16, 15],
+      label: "a noodle shop, a dog, a red bus and a yellow racing car",
+      skyline: londonSkyline, street: londonStreet, slow: bus, fast: racer, pace: 5, rest: 20 },
+    { name: "New York", tz: "America/New_York", dog: 66,
+      rise: [7, 6, 7, 6, 5, 5, 5, 6, 6, 7, 6, 7], set: [16, 17, 19, 19, 20, 20, 20, 19, 19, 18, 16, 16],
+      label: "a brownstone, a pizza shop, a hot dog cart, a dog and a yellow cab",
+      skyline: nycSkyline, street: nycStreet, slow: cab, fast: (x, f) => bike(x, "#2f6db0", "#c5281c", f), pace: 2.4, rest: 60 },
+    { name: "Toronto", tz: "America/Toronto", dog: 70,
+      rise: [7, 7, 7, 6, 5, 5, 5, 6, 6, 7, 7, 7], set: [17, 17, 19, 20, 20, 21, 20, 20, 19, 18, 16, 16],
+      label: "a donut shop, a maple tree, a dog and a red streetcar under the CN Tower",
+      skyline: torontoSkyline, street: torontoStreet, slow: streetcar, fast: (x, f) => bike(x, "#f3c93f", "#2f5d50", f), pace: 2.4, rest: 60 },
+    { name: "San Francisco", tz: "America/Los_Angeles", dog: 81,
+      rise: [7, 6, 7, 6, 6, 5, 6, 6, 6, 7, 6, 7], set: [17, 17, 19, 19, 20, 20, 20, 19, 19, 18, 17, 16],
+      label: "painted Victorian houses, a taco shop, a dog and a cable car by the Golden Gate Bridge",
+      skyline: sfSkyline, street: sfStreet, slow: cableCar, fast: driverless, pace: 2.4, rest: 60 },
+  ];
+  for (const city of CITIES) {
+    city.clock = new Intl.DateTimeFormat("en-GB", { timeZone: city.tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    city.month = new Intl.DateTimeFormat("en-GB", { timeZone: city.tz, month: "numeric" });
+  }
+
+  let city = CITIES[0], f = 0;
+
+  function draw() {
+    const m = Number(city.month.format(new Date())) - 1;
+    const h = Number(city.clock.format(new Date()).slice(0, 2));
+    const p = h === city.rise[m] || h === city.set[m] ? "dusk" : h > city.rise[m] && h < city.set[m] ? "day" : "night";
+    const s = SKY[p];
+    s.bands.forEach((b, i) => r(0, i * 24, W, 24, b));
+    r(0, 96, W, 12, s.bands[3]);
+    if (p === "night") {
+      [[8, 9], [30, 14], [38, 28], [60, 8], [74, 20], [112, 12], [120, 26], [152, 32], [104, 34]].forEach(([x, y], i) =>
+        r(x, y, 1, 1, (Math.floor(f / 8) + i) % 6 ? "#dfe4ff" : "#8790b8"));
+      r(133, 11, 10, 6, "#f1edda"); r(135, 9, 6, 10, "#f1edda"); r(136, 12, 2, 2, "#d6d0b8"); r(139, 15, 2, 1, "#d6d0b8");
+    } else if (p === "day") {
+      r(132, 12, 12, 6, "#ffe58a"); r(135, 9, 6, 12, "#ffe58a"); r(133, 10, 10, 10, "#ffe58a");
+      const d = (f / 12) % (W + 40) - 30; r(d, 18, 22, 4, "#eef5f7"); r(d + 5, 15, 10, 3, "#eef5f7");
+    }
+    city.skyline(s.far, p, f);
+    city.street(s.lit, f, m);
+    road();
+    dog(f, city.dog);
+    if (still.matches) {
+      city.fast(city.rest, f);
+    } else {
+      const t = f % 340;
+      if (t < 225) city.slow(t - 60);
+      if (t > 245) city.fast((t - 245) * city.pace - 45, f);
+    }
+    if (city.name === "Toronto" && (m === 11 || m < 2)) { r(0, 108, W, 1, "#f4f7fa"); snow(f); }
+  }
+
+  // ---- Clock and city switcher ----
+  const time = document.getElementById("time"), place = document.getElementById("place");
+  const tick = () => { time.textContent = city.clock.format(new Date()); if (still.matches) draw(); };
+
+  const menu = document.createElement("div");
+  menu.className = "cities"; menu.setAttribute("role", "group"); menu.setAttribute("aria-label", "Choose a city");
+  const buttons = CITIES.map(item => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = item.name;
+    b.addEventListener("click", () => { show(item); try { sessionStorage.setItem("city", item.name); } catch {} });
+    menu.append(b);
+    return b;
+  });
+  canvas.parentElement.append(menu);
+
+  function show(next) {
+    city = next; f = 0;
+    place.textContent = city.name;
+    canvas.setAttribute("aria-label", `Pixel-art ${city.name} street with ${city.label}`);
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", CITIES[i] === city));
+    tick(); draw();
+  }
+
+  let saved; try { saved = sessionStorage.getItem("city"); } catch {}
+  show(CITIES.find(x => x.name === saved) || CITIES[0]);
+  setInterval(tick, 5000);
+  setInterval(() => { if (!document.hidden && !still.matches) { f++; draw(); } }, 80);
+})();
