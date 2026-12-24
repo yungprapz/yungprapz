@@ -48,6 +48,8 @@ nav a[aria-current] { color: var(--bright); font-weight: 500; }
 
 .open { color: var(--accent); }
 
+.flag { height: 11px; width: 22px; border-radius: 1.5px; vertical-align: -1px; }
+
 .links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 32px; }
 
 /* Work and Thinking */
