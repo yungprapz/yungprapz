@@ -100,26 +100,54 @@
     [4, 7, 9, 11, 12, 13, 13, 13, 13, 12, 12].forEach((w, i) => r(146 - w / 2, 36 + i * 5, w, 5, col));
   }
 
+  // Exposed brick: staggered courses with paler and darker bricks
+  function bricks(x, y, w, h, base, pale, dark) {
+    r(x, y, w, h, base);
+    for (let j = 1; j < h; j += 3) for (let i = (j % 2) * 3; i < w - 2; i += 6) r(x + i, y + j, 3, 1, (i * 5 + j * 7) % 4 ? pale : dark);
+  }
+
+  // Tall sash windows
+  function sashes(xs, y, h, lit, seed) {
+    xs.forEach((x, i) => {
+      r(x - 1, y - 1, 8, h + 2, "#f7f1e2");
+      r(x, y, 6, h, lit && (i + seed) % 3 ? "#f7cf6b" : "#40536a"); r(x, y + Math.floor(h / 2), 6, 1, "#f7f1e2");
+    });
+  }
+
+  function chimney(x, y, n) {
+    r(x, y, n * 4 + 1, 9, "#8a4231"); r(x - 1, y, n * 4 + 3, 1, "#efe6d2");
+    for (let i = 0; i < n; i++) r(x + 1 + i * 4, y - 3, 2, 3, "#d9814f");
+  }
+
   function londonStreet(lit, f) {
-    // Brick terrace
-    r(4, 57, 44, 51, "#9c4f3c");
-    for (let y = 60; y < 106; y += 4) for (let x = 4 + (y % 8 ? 0 : 3); x < 46; x += 7) r(x, y, 3, 1, "#864231");
-    r(3, 55, 46, 3, "#d8cfbb"); r(8, 48, 8, 7, "#7d3e2f"); r(9, 46, 2, 2, "#c4734f"); r(13, 46, 2, 2, "#c4734f");
-    windows(9, 63, 3, 14, lit, 1); windows(9, 80, 3, 14, lit, 2);
-    r(20, 94, 10, 14, "#e9e2d0"); r(21, 95, 8, 13, "#2f5d50"); r(27, 101, 1, 1, "#f3e27a");
+    // Red-brick Marylebone townhouse
+    chimney(35, 42, 3);
+    bricks(4, 52, 44, 56, "#a84c36", "#d08765", "#7a3123");
+    r(3, 50, 46, 3, "#efe6d2"); r(4, 88, 44, 1, "#efe6d2");
+    sashes([9, 23, 37], 57, 8, lit, 1); sashes([9, 23, 37], 73, 11, lit, 2);
+    for (const x of [7, 21, 35]) { r(x, 84, 10, 2, "#4f8a4a"); r(x + 1, 84, 2, 1, "#e58aa5"); r(x + 6, 84, 2, 1, "#e58aa5"); } // window boxes
+    sashes([9], 93, 10, lit, 1);
+    r(20, 90, 12, 18, "#efe6d2"); r(22, 92, 8, 3, lit ? "#f7cf6b" : "#a9c4cf"); r(22, 96, 8, 12, "#1d2230"); r(28, 101, 1, 2, "#f3c93f");
+    sashes([38], 93, 10, lit, 0);
+    for (const x of [4, 34]) { r(x, 101, 14, 1, "#1d2230"); for (let i = 0; i < 14; i += 3) r(x + i, 100, 1, 8, "#1d2230"); } // iron railings
     // Dishoom, with a cup of chai in the window
-    r(48, 62, 50, 46, "#3b4a5c"); r(47, 60, 52, 3, "#2b3746");
-    windows(54, 67, 3, 16, lit, 1);
+    bricks(48, 60, 50, 20, "#94593f", "#c4906c", "#6d3b29"); r(48, 80, 50, 28, "#3b4a5c"); r(47, 58, 52, 3, "#efe6d2");
+    sashes([54, 70, 86], 66, 9, lit, 1);
     r(51, 91, 32, 14, lit ? "#f9d77e" : "#7d97a6"); r(66, 91, 1, 14, "#2b3746");
     r(86, 90, 9, 18, "#b5402f"); r(88, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
     r(48, 79, 50, 9, "#1f2a35"); sign("DISHOOM", 59, 81, GOLD);
     for (let i = 0; i < 12; i++) r(49 + i * 4, 88, 4, 3, i % 2 ? "#f7f4ea" : "#2f7f7a");
     r(55, 97, 6, 6, "#b8703a"); r(55, 97, 6, 1, "#f7f4ea"); r(61, 98, 2, 1, "#f7f4ea"); r(62, 99, 1, 2, "#f7f4ea"); r(61, 101, 1, 1, "#f7f4ea"); r(53, 103, 10, 1, "#c5281c");
     const s = Math.floor(f / 5) % 2; r(56 + s, 93, 1, 3, "#ffffff"); r(60 - s, 92, 1, 3, "#ffffff");
-    // Stucco house
-    r(98, 52, 38, 56, "#e6dfcf"); r(97, 50, 40, 3, "#cfc6b2"); r(98, 88, 38, 1, "#cfc6b2");
-    windows(104, 58, 2, 18, lit, 1); windows(104, 74, 2, 18, lit, 2);
-    r(102, 92, 10, 16, "#cfc6b2"); r(103, 93, 8, 15, "#26364f");
+    // Georgian terrace in London stock brick, with a slate roof and a stucco ground floor
+    chimney(100, 38, 2);
+    for (let i = 0; i < 9; i++) r(101 - i * 0.35, 44 + i, 32 + i * 0.7, 1, "#5d6880");
+    for (const x of [106, 121]) { r(x, 45, 8, 8, "#f7f1e2"); r(x + 2, 47, 4, 5, lit ? "#f7cf6b" : "#40536a"); }
+    bricks(98, 53, 38, 36, "#b98d5a", "#e0c08c", "#8c6539"); r(97, 52, 40, 2, "#f7f1e2");
+    sashes([102, 114, 126], 59, 10, lit, 1); sashes([102, 114, 126], 76, 9, lit, 2);
+    r(98, 88, 38, 20, "#efe6d2"); r(97, 88, 40, 1, "#cfc4aa"); for (const y of [93, 98, 103]) r(98, y, 38, 1, "#d8cdb4");
+    r(101, 91, 10, 17, "#f7f1e2"); r(102, 92, 8, 3, lit ? "#f7cf6b" : "#a9c4cf"); r(102, 96, 8, 12, "#1d2230"); r(108, 101, 1, 2, "#f3c93f");
+    for (const x of [116, 126]) r(x, 92, 6, 9, lit ? "#f7cf6b" : "#40536a");
     // Phone box
     r(141, 86, 13, 22, "#c5281c"); r(140, 85, 15, 2, "#a11d13"); r(143, 90, 9, 14, lit ? "#ffe9a8" : "#a9c4cf");
     for (let i = 0; i < 3; i++) r(143, 93 + i * 4, 9, 1, "#c5281c");
@@ -420,7 +448,7 @@
   const CITIES = [
     { name: "London", sun: 80, tz: "Europe/London", dog: 118,
       rise: [8, 7, 6, 6, 5, 4, 5, 6, 6, 7, 7, 8], set: [16, 17, 18, 20, 21, 21, 21, 20, 19, 18, 16, 15],
-      label: "Dishoom, a dog, a red bus and a yellow racing car",
+      label: "Marylebone brick townhouses, Dishoom, a dog, a red bus and a yellow racing car",
       skyline: londonSkyline, street: londonStreet, slow: bus, fast: racer, pace: 5, rest: 20 },
     { name: "New York", sun: 90, tz: "America/New_York", dog: 66,
       rise: [7, 6, 7, 6, 5, 5, 5, 6, 6, 7, 6, 7], set: [16, 17, 19, 19, 20, 20, 20, 19, 19, 18, 16, 16],
