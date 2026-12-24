@@ -33,11 +33,16 @@
   }
 
   const FONT = {
-    P: ["111", "101", "111", "100", "100"], I: ["111", "010", "010", "010", "111"], Z: ["111", "001", "010", "100", "111"],
+    I: ["111", "010", "010", "010", "111"],
     A: ["010", "101", "111", "101", "101"], D: ["110", "101", "101", "101", "110"], O: ["111", "101", "101", "101", "111"],
-    N: ["111", "101", "101", "101", "101"], U: ["101", "101", "101", "101", "111"], T: ["111", "010", "010", "010", "010"],
+    N: ["110", "101", "101", "101", "101"], U: ["101", "101", "101", "101", "111"], T: ["111", "010", "010", "010", "010"],
     S: ["111", "100", "111", "001", "111"], C: ["111", "100", "100", "100", "111"],
+    B: ["110", "101", "110", "101", "110"], E: ["111", "100", "110", "100", "111"], H: ["101", "101", "111", "101", "101"],
+    K: ["101", "101", "110", "101", "101"], L: ["100", "100", "100", "100", "111"], M: ["101", "111", "111", "101", "101"],
+    R: ["110", "101", "110", "101", "101"], V: ["101", "101", "101", "101", "010"], W: ["101", "101", "111", "111", "101"],
+    Y: ["101", "101", "010", "010", "010"], " ": ["000", "000", "000", "000", "000"],
   };
+  const GOLD = "#ffe9a0"; // stays lit after dark
   const lettering = new Uint8Array(W * H); // sign pixels are painted as neat dabs
   const sign = (text, x, y, col) => {
     for (let j = y - 1; j < y + 6; j++) lettering.fill(1, j * W + x - 1, j * W + x + text.length * 4);
@@ -46,9 +51,10 @@
   };
 
   // Shop front, 50 wide, with a named sign and a striped awning
-  function shop(x, wall, trim, name, a, b, lit) {
+  function shop(x, wall, trim, lines, a, b, lit) {
     r(x, 68, 50, 40, wall); r(x - 1, 66, 52, 3, trim);
-    r(x + 4, 72, 42, 9, trim); sign(name, x + 25 - name.length * 2, 74, "#f7f4ea");
+    const top = lines.length > 1 ? 70 : 74;
+    r(x + 3, top - 2, 44, lines.length * 6 + 3, trim); lines.forEach((name, i) => sign(name, x + 25 - name.length * 2, top + i * 6, GOLD));
     r(x + 3, 91, 32, 14, lit ? "#f9d77e" : "#7d97a6"); r(x + 18, 91, 1, 14, trim);
     r(x + 38, 90, 9, 18, trim); r(x + 40, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
     for (let i = 0; i < 12; i++) r(x + 1 + i * 4, 83, 4, 6, i % 2 ? b : a);
@@ -101,14 +107,14 @@
     r(3, 55, 46, 3, "#d8cfbb"); r(8, 48, 8, 7, "#7d3e2f"); r(9, 46, 2, 2, "#c4734f"); r(13, 46, 2, 2, "#c4734f");
     windows(9, 63, 3, 14, lit, 1); windows(9, 80, 3, 14, lit, 2);
     r(20, 94, 10, 14, "#e9e2d0"); r(21, 95, 8, 13, "#2f5d50"); r(27, 101, 1, 1, "#f3e27a");
-    // Noodle shop
+    // Dishoom, with a cup of chai in the window
     r(48, 62, 50, 46, "#3b4a5c"); r(47, 60, 52, 3, "#2b3746");
     windows(54, 67, 3, 16, lit, 1);
     r(51, 91, 32, 14, lit ? "#f9d77e" : "#7d97a6"); r(66, 91, 1, 14, "#2b3746");
     r(86, 90, 9, 18, "#b5402f"); r(88, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
-    for (let i = 0; i < 12; i++) r(49 + i * 4, 82, 4, 7, i % 2 ? "#f7f4ea" : "#f3c93f");
-    // Bowl in the shop window, with steam
-    r(53, 99, 11, 2, "#c0392b"); r(54, 101, 9, 2, "#c0392b"); r(56, 103, 5, 1, "#8f2a20"); r(54, 98, 9, 1, "#fff3c4");
+    r(48, 79, 50, 9, "#1f2a35"); sign("DISHOOM", 59, 81, GOLD);
+    for (let i = 0; i < 12; i++) r(49 + i * 4, 88, 4, 3, i % 2 ? "#f7f4ea" : "#2f7f7a");
+    r(55, 97, 6, 6, "#b8703a"); r(55, 97, 6, 1, "#f7f4ea"); r(61, 98, 2, 1, "#f7f4ea"); r(62, 99, 1, 2, "#f7f4ea"); r(61, 101, 1, 1, "#f7f4ea"); r(53, 103, 10, 1, "#c5281c");
     const s = Math.floor(f / 5) % 2; r(56 + s, 93, 1, 3, "#ffffff"); r(60 - s, 92, 1, 3, "#ffffff");
     // Stucco house
     r(98, 52, 38, 56, "#e6dfcf"); r(97, 50, 40, 3, "#cfc6b2"); r(98, 88, 38, 1, "#cfc6b2");
@@ -155,10 +161,11 @@
     r(8, 92, 6, 9, lit ? "#f7cf6b" : "#40536a");
     r(26, 91, 9, 11, "#26364f"); r(25, 90, 11, 1, "#5d3628");
     for (let i = 0; i < 3; i++) r(24 - i * 2, 102 + i * 2, 12 + i * 2, 2, i % 2 ? "#94604a" : "#a36d55");
-    // Pizza shop, with a pizza in the window
-    shop(41, "#4a5a50", "#2f3b34", "PIZZA", "#c5281c", "#f7f4ea", lit);
-    for (let i = 0; i < 6; i++) r(48 + i, 95 + i, 11 - i * 2, 1, i ? "#f3c93f" : "#a8662c");
-    r(51, 97, 2, 1, "#c5281c"); r(54, 97, 1, 1, "#c5281c"); r(53, 99, 1, 1, "#c5281c");
+    // Monkey Bar, with a monkey in the window
+    shop(41, "#5a2a33", "#2c1a22", ["MONKEY BAR"], "#c5281c", "#7d1a18", lit);
+    r(48, 93, 9, 8, "#6a3f22"); r(46, 95, 2, 3, "#6a3f22"); r(57, 95, 2, 3, "#6a3f22");
+    r(50, 95, 5, 6, "#e6b98a"); r(49, 95, 7, 2, "#e6b98a"); r(50, 96, 1, 1, "#1c1b19"); r(54, 96, 1, 1, "#1c1b19"); r(51, 99, 3, 1, "#8f2a20");
+    r(47, 101, 11, 4, "#6a3f22"); r(51, 101, 3, 1, "#c5281c");
     // Walk-up with a fire escape
     r(92, 48, 42, 60, "#a5523f"); r(91, 46, 44, 3, "#d8cfbb");
     windows(97, 54, 3, 13, lit, 0); windows(97, 71, 3, 13, lit, 1); windows(97, 88, 1, 13, lit, 1);
@@ -197,12 +204,12 @@
     windows(8, 60, 2, 9, lit, 1); windows(8, 76, 2, 9, lit, 2); windows(8, 93, 2, 9, lit, 1); windows(32, 73, 1, 9, lit, 1);
     r(6, 72, 18, 1, "#f0e7d2"); r(6, 89, 18, 1, "#f0e7d2");
     r(28, 90, 14, 2, "#f0e7d2"); r(31, 93, 9, 15, "#26364f"); r(38, 100, 1, 1, "#f3e27a");
-    // Donut shop
-    shop(45, "#6b4a3a", "#4a3026", "DONUTS", "#e58aa5", "#f7f4ea", lit);
-    r(52, 95, 8, 8, "#e58aa5"); r(51, 97, 10, 4, "#e58aa5"); r(54, 97, 4, 4, lit ? "#f9d77e" : "#7d97a6");
-    r(53, 96, 1, 1, "#f7f4ea"); r(58, 101, 1, 1, "#f3e27a"); r(59, 97, 1, 1, "#2f6db0"); r(53, 101, 1, 1, "#2f6db0");
-    // Yellow-brick house
-    r(96, 58, 38, 50, "#d3b476"); r(95, 56, 40, 3, "#8a6b3f"); r(96, 74, 38, 1, "#b08f55"); r(96, 90, 38, 1, "#b08f55");
+    // Trattoria Nervosa, the little yellow house in Yorkville, with a pizza in the window
+    shop(45, "#eebf45", "#2f5d50", ["TRATTORIA", "NERVOSA"], "#2f5d50", "#f7f4ea", lit);
+    for (let i = 0; i < 6; i++) r(51 + i, 94 + i, 11 - i * 2, 1, i ? "#f0a93a" : "#a8662c");
+    r(54, 96, 2, 1, "#c5281c"); r(58, 96, 1, 1, "#c5281c"); r(56, 98, 1, 1, "#c5281c");
+    // Stone house
+    r(96, 58, 38, 50, "#a9afba"); r(95, 56, 40, 3, "#5f6672"); r(96, 74, 38, 1, "#878e9b"); r(96, 90, 38, 1, "#878e9b");
     windows(102, 62, 2, 19, lit, 0); windows(102, 78, 2, 19, lit, 1); windows(102, 94, 1, 1, lit, 1);
     r(119, 93, 9, 15, "#7a2f26");
     // A raccoon comes out on the shop roof after dark
@@ -277,12 +284,13 @@
       windows(x + 4, 77, 2, 7, lit, i); windows(x + 4, 94, 2, 7, lit, i + 1); windows(x + 21, 77, 1, 1, lit, i + 1);
       r(x + 20, 91, 8, 11, door); r(x + 19, 102, 10, 2, "#d8cfbb"); r(x + 18, 104, 12, 2, "#c4baa4"); r(x + 17, 106, 13, 2, "#b0a68f");
     });
-    // Taqueria, with a taco in the window
-    r(97, 64, 38, 44, "#e0a63c"); r(96, 62, 40, 3, "#2f7f7a");
-    r(99, 68, 34, 9, "#2f7f7a"); sign("TACOS", 106, 70, "#f7f4ea");
-    for (let i = 0; i < 9; i++) r(98 + i * 4, 81, 4, 6, i % 2 ? "#f7f4ea" : "#2f7f7a");
-    r(100, 90, 20, 14, lit ? "#f9d77e" : "#7d97a6"); r(123, 90, 9, 18, "#c5281c"); r(125, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
-    r(105, 96, 10, 1, "#6ca75d"); r(107, 95, 6, 1, "#c5281c"); r(104, 97, 12, 2, "#c98b2f"); r(104, 99, 12, 3, "#e9b44c"); r(106, 102, 8, 1, "#e9b44c");
+    // Black Walnut, with a walnut in the window
+    r(97, 64, 38, 44, "#6b4630"); for (let y = 68; y < 108; y += 5) r(97, y, 38, 1, "#573725");
+    r(96, 62, 40, 3, "#33211a"); r(99, 67, 34, 14, "#33211a"); sign("BLACK", 106, 68, GOLD); sign("WALNUT", 104, 75, GOLD);
+    for (let i = 0; i < 9; i++) r(98 + i * 4, 83, 4, 5, i % 2 ? "#f0e7d2" : "#33211a");
+    r(100, 90, 20, 14, lit ? "#f9d77e" : "#7d97a6"); r(123, 90, 9, 18, "#c98b2f"); r(125, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
+    r(106, 94, 8, 8, "#a8713c"); r(105, 95, 10, 6, "#a8713c"); r(109, 93, 2, 10, "#6b4224");
+    r(107, 96, 1, 2, "#d9a565"); r(112, 96, 1, 2, "#d9a565"); r(106, 99, 2, 1, "#7d4f2a"); r(112, 99, 2, 1, "#7d4f2a");
     // Palm
     r(147, 74, 3, 34, "#8a6b4a"); for (let y = 77; y < 108; y += 4) r(147, y, 3, 1, "#6d5237");
     for (let i = 0; i < 9; i++) { const y = 70 + Math.floor((i * i) / 9); r(146 - i, y, 2, 2, "#4f8a4a"); r(149 + i, y, 2, 2, "#4f8a4a"); }
@@ -412,19 +420,19 @@
   const CITIES = [
     { name: "London", sun: 80, tz: "Europe/London", dog: 118,
       rise: [8, 7, 6, 6, 5, 4, 5, 6, 6, 7, 7, 8], set: [16, 17, 18, 20, 21, 21, 21, 20, 19, 18, 16, 15],
-      label: "a noodle shop, a dog, a red bus and a yellow racing car",
+      label: "Dishoom, a dog, a red bus and a yellow racing car",
       skyline: londonSkyline, street: londonStreet, slow: bus, fast: racer, pace: 5, rest: 20 },
     { name: "New York", sun: 90, tz: "America/New_York", dog: 66,
       rise: [7, 6, 7, 6, 5, 5, 5, 6, 6, 7, 6, 7], set: [16, 17, 19, 19, 20, 20, 20, 19, 19, 18, 16, 16],
-      label: "a brownstone, a pizza shop, a hot dog cart, a dog and a yellow cab",
+      label: "a brownstone, Monkey Bar, a hot dog cart, a dog and a yellow cab",
       skyline: nycSkyline, street: nycStreet, slow: cab, fast: (x, f) => bike(x, "#2f6db0", "#c5281c", f), pace: 2.4, rest: 60 },
     { name: "Toronto", sun: 85, tz: "America/Toronto", dog: 70,
       rise: [7, 7, 7, 6, 5, 5, 5, 6, 6, 7, 7, 7], set: [17, 17, 19, 20, 20, 21, 20, 20, 19, 18, 16, 16],
-      label: "a donut shop, a maple tree, a dog and a red streetcar under the CN Tower",
+      label: "Trattoria Nervosa, a maple tree, a dog and a red streetcar under the CN Tower",
       skyline: torontoSkyline, street: torontoStreet, slow: streetcar, fast: (x, f) => bike(x, "#f3c93f", "#2f5d50", f), pace: 2.4, rest: 60 },
     { name: "San Francisco", sun: 97, tz: "America/Los_Angeles", dog: 81,
       rise: [7, 6, 7, 6, 6, 5, 6, 6, 6, 7, 6, 7], set: [17, 17, 19, 19, 20, 20, 20, 19, 19, 18, 17, 16],
-      label: "painted Victorian houses, a taco shop, a dog and a cable car by the Golden Gate Bridge",
+      label: "painted Victorian houses, Black Walnut, a dog and a cable car by the Golden Gate Bridge",
       skyline: sfSkyline, street: sfStreet, slow: cableCar, fast: driverless, pace: 2.4, rest: 60 },
   ];
   for (const city of CITIES) {
