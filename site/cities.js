@@ -1,16 +1,19 @@
-// Four small pixel cities. The sky, windows and seasons follow the real local time.
+// Four small painted cities. The sky, windows and seasons follow the real local time.
+// Each scene is sketched at 160 x 134, then painted onto the page in short brushstrokes.
 (() => {
   const canvas = document.getElementById("city");
   if (!canvas) return;
-  const c = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
+  const W = 160, H = 134;
+  const sketch = document.createElement("canvas");
+  sketch.width = W; sketch.height = H;
+  const c = sketch.getContext("2d", { willReadFrequently: true });
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
 
   const SKY = {
-    day:   { bands: ["#7fb4d6", "#93c2dd", "#abd0e2", "#c6dfe6"], far: "#86a9bb", lit: false },
-    dusk:  { bands: ["#46406f", "#7f5480", "#c8737a", "#f0aa73"], far: "#59446b", lit: true },
-    night: { bands: ["#10142b", "#151b38", "#1c2445", "#263052"], far: "#2f3a5e", lit: true },
+    day:   { bands: ["#86aede", "#b3c7ea", "#e6d3e0", "#f9e3c0"], far: "#8898c8", lit: false },
+    dusk:  { bands: ["#6b6cae", "#b283b4", "#f09c8a", "#fccb86"], far: "#8a74a8", lit: true },
+    night: { bands: ["#1b2654", "#2a3a78", "#41559a", "#7480b4"], far: "#222f63", lit: true },
   };
 
   // ---- Shared pieces ----
@@ -35,8 +38,12 @@
     N: ["111", "101", "101", "101", "101"], U: ["101", "101", "101", "101", "111"], T: ["111", "010", "010", "010", "010"],
     S: ["111", "100", "111", "001", "111"], C: ["111", "100", "100", "100", "111"],
   };
-  const sign = (text, x, y, col) => [...text].forEach((ch, n) =>
+  const lettering = new Uint8Array(W * H); // sign pixels are painted as neat dabs
+  const sign = (text, x, y, col) => {
+    for (let j = y - 1; j < y + 6; j++) lettering.fill(1, j * W + x - 1, j * W + x + text.length * 4);
+    [...text].forEach((ch, n) =>
     FONT[ch].forEach((row, j) => [...row].forEach((v, i) => { if (v === "1") r(x + n * 4 + i, y + j, 1, 1, col); })));
+  };
 
   // Shop front, 50 wide, with a named sign and a striped awning
   function shop(x, wall, trim, name, a, b, lit) {
@@ -201,10 +208,10 @@
     // A raccoon comes out on the shop roof after dark
     if (lit) {
       const w = Math.floor(f / 10) % 4 === 0 ? 1 : 0;
-      r(74, 60, 9, 5, "#7c7f86"); r(74, 65, 2, 1, "#4a4c52"); r(81, 65, 2, 1, "#4a4c52");
-      r(81, 57, 6, 5, "#9a9da4"); r(81, 56, 1, 1, "#4a4c52"); r(86, 56, 1, 1, "#4a4c52");
+      r(74, 60, 9, 5, "#c3c4cc"); r(74, 65, 2, 1, "#7f808a"); r(81, 65, 2, 1, "#7f808a");
+      r(81, 57, 6, 5, "#f0eff2"); r(81, 56, 1, 1, "#7f808a"); r(86, 56, 1, 1, "#7f808a");
       r(81, 59, 6, 1, "#1c1b19"); r(82, 59, 1, 1, "#f7f4ea"); r(85, 59, 1, 1, "#f7f4ea");
-      for (let i = 0; i < 6; i++) r(73 - i, 61 - (i > 2 ? w + 1 : 0), 1, 2, i % 2 ? "#4a4c52" : "#9a9da4");
+      for (let i = 0; i < 6; i++) r(73 - i, 61 - (i > 2 ? w + 1 : 0), 1, 2, i % 2 ? "#7f808a" : "#f0eff2");
     }
     // Maple
     r(146, 84, 3, 24, "#5a4030");
@@ -222,8 +229,10 @@
     }
   }
 
+  let flakes = [];
   function snow(f) {
-    for (let i = 0; i < 40; i++) r((i * 37 + Math.sin(f / 14 + i) * 3 + W) % W, (i * 23 + f * (0.5 + (i % 3) * 0.2)) % H, 1, 1, "#ffffff");
+    flakes = Array.from({ length: 40 }, (_, i) => [
+      (i * 37 + Math.sin(f / 14 + i) * 3 + W) % W, (i * 23 + f * (0.4 + (i % 3) * 0.2)) % H, i % 3 ? 2.2 : 3.2]);
   }
 
   function streetcar(x) {
@@ -292,22 +301,128 @@
     car(x, 115, "#f4f7fa"); r(x + 11, 113, 6, 2, "#26364f"); r(x + 13, 111, 2, 2, Math.floor(f / 4) % 2 ? "#6fd0e8" : "#26364f");
   }
 
+  // ---- Brushwork ----
+  const page = canvas.getContext("2d");
+  const easel = document.createElement("canvas");
+  easel.width = canvas.width; easel.height = canvas.height;
+  const paint = easel.getContext("2d");
+  const Q = canvas.width / W;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const TINT = { day: [1, 0.98, 1.02], dusk: [0.95, 0.82, 0.95], night: [0.56, 0.62, 0.95] };
+  const FLECKS = [[232, 178, 200], [168, 172, 226], [250, 214, 160], [158, 204, 196]];
+
+  const brush = (step, len, width, wobble) => {
+    const out = [];
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+      out.push({
+        x: Math.min(W - 1, Math.floor(x + rnd() * step)), y: Math.min(H - 1, Math.floor(y + rnd() * step)),
+        len: len * (0.7 + rnd() * 0.6), width: width * (0.75 + rnd() * 0.5), turn: (rnd() - 0.5) * wobble, on: false,
+        light: (rnd() - 0.5) * 30, warm: (rnd() - 0.5) * 20,
+        fleck: rnd() < 0.16 ? FLECKS[Math.floor(rnd() * 4)] : null, last: -1,
+      });
+    }
+    // Paint in a scattered order so that no grid shows
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out;
+  };
+  const WASH = brush(4, 34, 17, 0.9), BODY = brush(2, 13, 7.5, 0.9), FINE = brush(1, 5.5, 3.8, 0.5);
+
+  const tone = new Float32Array(W * H * 3);
+  const open = new Uint8Array(W * H);
+  let fresh = true;
+
+  // Softens the sketch into painter's colours: violet shadows, evening light, a wet street
+  function mix(p) {
+    const d = c.getImageData(0, 0, W, H).data, k = TINT[p];
+    for (let i = 0, j = 0; j < tone.length; i += 4, j += 3) {
+      let R = d[i], G = d[i + 1], B = d[i + 2];
+      const glow = R > 232 && G > 190 && B < 190;
+      if (!glow && !open[i / 4]) { R *= k[0]; G *= k[1]; B *= k[2]; }
+      const dark = Math.max(0, 1 - (R * 0.3 + G * 0.59 + B * 0.11) / 105) * 0.6;
+      tone[j] = R + (74 - R) * dark; tone[j + 1] = G + (68 - G) * dark; tone[j + 2] = B + (128 - B) * dark;
+    }
+    for (let y = 114; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 3, m = ((107 - Math.floor((y - 114) * 2.6)) * W + x) * 3;
+      if (d[(y * W + x) * 4] !== 58) continue; // only the bare road reflects
+      const a = 0.62 - (y - 114) * 0.012;
+      for (let n = 0; n < 3; n++) tone[i + n] = tone[i + n] * (1 - a) + (tone[m + n] * 0.85 + [30, 26, 40][n]) * a;
+    }
+  }
+
+  function stroke(s, i, angle, len = s.len, width = s.width) {
+    let R = tone[i] + s.light + s.warm, G = tone[i + 1] + s.light, B = tone[i + 2] + s.light - s.warm;
+    if (s.fleck) { R += (s.fleck[0] - R) * 0.28; G += (s.fleck[1] - G) * 0.28; B += (s.fleck[2] - B) * 0.28; }
+    const x = (s.x + 0.5) * Q, y = (s.y + 0.5) * Q, dx = Math.cos(angle) * len / 2, dy = Math.sin(angle) * len / 2;
+    const line = (ox, oy, w, l) => {
+      paint.strokeStyle = `rgb(${(R + l) | 0},${(G + l) | 0},${(B + l) | 0})`; paint.lineWidth = w;
+      paint.beginPath(); paint.moveTo(x - dx + ox, y - dy + oy); paint.lineTo(x + dx + ox, y + dy + oy); paint.stroke();
+    };
+    line(0, 0, width, 0);
+    if (s.width > 5) line(-dy * 0.22, dx * 0.22 - 1, s.width * 0.22, 14); // a ridge of thicker paint
+  }
+
+  const near = (i, last) => last !== -1 && Math.abs(tone[i] - last[0]) + Math.abs(tone[i + 1] - last[1]) + Math.abs(tone[i + 2] - last[2]) < 24;
+  const at = (x, y) => (Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))) * 3;
+  const sum = i => tone[i] + tone[i + 1] + tone[i + 2];
+  const diff = (a, b) => Math.abs(tone[a] - tone[b]) + Math.abs(tone[a + 1] - tone[b + 1]) + Math.abs(tone[a + 2] - tone[b + 2]);
+
+  // Sky and road run sideways, walls run down
+  const lie = s => (s.y > 107 ? s.turn * 0.35 : open[s.y * W + s.x] ? Math.sin(s.x / 26 + s.y / 13) * 0.45 + s.turn : Math.PI / 2 + s.turn * 1.3);
+
+  // Only strokes whose colour has changed are painted again
+  function brushwork(p) {
+    mix(p);
+    paint.lineCap = "round";
+    if (fresh) { paint.fillStyle = `rgb(${tone[0] | 0},${tone[1] | 0},${tone[2] | 0})`; paint.fillRect(0, 0, canvas.width, canvas.height); }
+    if (fresh) for (const s of WASH) stroke(s, at(s.x, s.y), lie(s));
+    const redo = new Set();
+    for (const s of BODY) {
+      const i = at(s.x, s.y);
+      if (!fresh && near(i, s.last)) continue;
+      s.last = [tone[i], tone[i + 1], tone[i + 2]];
+      stroke(s, i, lie(s));
+      if (!fresh) for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) {
+        const X = s.x + x, Y = s.y + y;
+        if (X >= 0 && Y >= 0 && X < W && Y < H) redo.add(Y * W + X);
+      }
+    }
+    for (const s of FINE) {
+      const i = at(s.x, s.y), n = i / 3;
+      if (!fresh && !redo.has(n) && near(i, s.last)) continue;
+      s.last = [tone[i], tone[i + 1], tone[i + 2]];
+      if (lettering[n] && !open[n]) { stroke(s, i, 0, 0.8, 4.4); s.on = true; continue; }
+      let edge = false;
+      for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]]) if (diff(i, at(s.x + x, s.y + y)) > 80) { edge = true; break; }
+      if (!edge && !s.on) continue;
+      const gx = sum(at(s.x + 1, s.y)) - sum(at(s.x - 1, s.y)), gy = sum(at(s.x, s.y + 1)) - sum(at(s.x, s.y - 1));
+      stroke(s, i, (gx || gy ? Math.atan2(gy, gx) + Math.PI / 2 : s.turn) + s.turn * 0.6, s.len, edge ? s.width : 6);
+      s.on = edge;
+    }
+    // Snow falls in front of the painting
+    page.drawImage(easel, 0, 0);
+    page.fillStyle = "#f6f8ff";
+    for (const [x, y, size] of flakes) { page.beginPath(); page.arc(x * Q, y * Q, size, 0, 7); page.fill(); }
+    flakes = [];
+    fresh = false;
+  }
+
   // ---- The cities ----
   // rise and set are approximate local hours, January to December.
   const CITIES = [
-    { name: "London", tz: "Europe/London", dog: 118,
+    { name: "London", sun: 80, tz: "Europe/London", dog: 118,
       rise: [8, 7, 6, 6, 5, 4, 5, 6, 6, 7, 7, 8], set: [16, 17, 18, 20, 21, 21, 21, 20, 19, 18, 16, 15],
       label: "a noodle shop, a dog, a red bus and a yellow racing car",
       skyline: londonSkyline, street: londonStreet, slow: bus, fast: racer, pace: 5, rest: 20 },
-    { name: "New York", tz: "America/New_York", dog: 66,
+    { name: "New York", sun: 90, tz: "America/New_York", dog: 66,
       rise: [7, 6, 7, 6, 5, 5, 5, 6, 6, 7, 6, 7], set: [16, 17, 19, 19, 20, 20, 20, 19, 19, 18, 16, 16],
       label: "a brownstone, a pizza shop, a hot dog cart, a dog and a yellow cab",
       skyline: nycSkyline, street: nycStreet, slow: cab, fast: (x, f) => bike(x, "#2f6db0", "#c5281c", f), pace: 2.4, rest: 60 },
-    { name: "Toronto", tz: "America/Toronto", dog: 70,
+    { name: "Toronto", sun: 85, tz: "America/Toronto", dog: 70,
       rise: [7, 7, 7, 6, 5, 5, 5, 6, 6, 7, 7, 7], set: [17, 17, 19, 20, 20, 21, 20, 20, 19, 18, 16, 16],
       label: "a donut shop, a maple tree, a dog and a red streetcar under the CN Tower",
       skyline: torontoSkyline, street: torontoStreet, slow: streetcar, fast: (x, f) => bike(x, "#f3c93f", "#2f5d50", f), pace: 2.4, rest: 60 },
-    { name: "San Francisco", tz: "America/Los_Angeles", dog: 81,
+    { name: "San Francisco", sun: 97, tz: "America/Los_Angeles", dog: 81,
       rise: [7, 6, 7, 6, 6, 5, 6, 6, 6, 7, 6, 7], set: [17, 17, 19, 19, 20, 20, 20, 19, 19, 18, 17, 16],
       label: "painted Victorian houses, a taco shop, a dog and a cable car by the Golden Gate Bridge",
       skyline: sfSkyline, street: sfStreet, slow: cableCar, fast: driverless, pace: 2.4, rest: 60 },
@@ -317,26 +432,33 @@
     city.month = new Intl.DateTimeFormat("en-GB", { timeZone: city.tz, month: "numeric" });
   }
 
-  let city = CITIES[0], f = 0;
+  let city = CITIES[0], f = 0, scene = "";
 
   function draw() {
     const m = Number(city.month.format(new Date())) - 1;
     const h = Number(city.clock.format(new Date()).slice(0, 2));
     const p = h === city.rise[m] || h === city.set[m] ? "dusk" : h > city.rise[m] && h < city.set[m] ? "day" : "night";
     const s = SKY[p];
-    s.bands.forEach((b, i) => r(0, i * 24, W, 24, b));
-    r(0, 96, W, 12, s.bands[3]);
+    if (p + city.name !== scene) { scene = p + city.name; fresh = true; lettering.fill(0); }
+    const sky = c.createLinearGradient(0, 0, 0, 92);
+    s.bands.forEach((b, i) => sky.addColorStop(i / 3, b));
+    c.fillStyle = sky; c.fillRect(0, 0, W, H);
     if (p === "night") {
       [[8, 9], [30, 14], [38, 28], [60, 8], [74, 20], [112, 12], [120, 26], [152, 32], [104, 34]].forEach(([x, y], i) =>
-        r(x, y, 1, 1, (Math.floor(f / 8) + i) % 6 ? "#dfe4ff" : "#8790b8"));
+        r(x, y, 1, 1, i % 6 ? "#dfe4ff" : "#8790b8"));
       r(133, 11, 10, 6, "#f1edda"); r(135, 9, 6, 10, "#f1edda"); r(136, 12, 2, 2, "#d6d0b8"); r(139, 15, 2, 1, "#d6d0b8");
     } else if (p === "day") {
       r(132, 12, 12, 6, "#ffe58a"); r(135, 9, 6, 12, "#ffe58a"); r(133, 10, 10, 10, "#ffe58a");
       const d = (f / 12) % (W + 40) - 30; r(d, 18, 22, 4, "#eef5f7"); r(d + 5, 15, 10, 3, "#eef5f7");
     }
+    if (p === "dusk") { r(city.sun - 4, 33, 8, 6, "#f4683c"); r(city.sun - 3, 32, 6, 8, "#f4683c"); }
     city.skyline(s.far, p, f);
+    const before = c.getImageData(0, 0, W, H).data;
     city.street(s.lit, f, m);
+    const after = c.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < open.length; i++) open[i] = before[i * 4] === after[i * 4] && before[i * 4 + 1] === after[i * 4 + 1] && before[i * 4 + 2] === after[i * 4 + 2];
     road();
+    if (p === "dusk") for (let y = 117; y < H; y += 3) r(city.sun - 3 + Math.sin(y + f / 9) * 2, y, 7 - (y % 2) * 2, 1, "#f99a5a");
     dog(f, city.dog);
     if (still.matches) {
       city.fast(city.rest, f);
@@ -346,6 +468,7 @@
       if (t > 245) city.fast((t - 245) * city.pace - 45, f);
     }
     if (city.name === "Toronto" && (m === 11 || m < 2)) { r(0, 108, W, 1, "#f4f7fa"); snow(f); }
+    brushwork(p);
   }
 
   // ---- Clock and city switcher ----
@@ -366,7 +489,7 @@
   function show(next) {
     city = next; f = 0;
     place.textContent = city.name;
-    canvas.setAttribute("aria-label", `Pixel-art ${city.name} street with ${city.label}`);
+    canvas.setAttribute("aria-label", `Impressionist painting of a ${city.name} street with ${city.label}`);
     buttons.forEach((b, i) => b.setAttribute("aria-pressed", CITIES[i] === city));
     tick(); draw();
   }
