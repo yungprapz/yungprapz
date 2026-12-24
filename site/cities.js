@@ -43,6 +43,7 @@
     Y: ["101", "101", "010", "010", "010"], " ": ["000", "000", "000", "000", "000"],
   };
   const GOLD = "#ffe9a0"; // stays lit after dark
+  const NEON = "#ff4a3d"; // red neon, also stays lit
   const lettering = new Uint8Array(W * H); // sign pixels are painted as neat dabs
   const sign = (text, x, y, col) => {
     for (let j = y - 1; j < y + 6; j++) lettering.fill(1, j * W + x - 1, j * W + x + text.length * 4);
@@ -189,11 +190,16 @@
     r(8, 92, 6, 9, lit ? "#f7cf6b" : "#40536a");
     r(26, 91, 9, 11, "#26364f"); r(25, 90, 11, 1, "#5d3628");
     for (let i = 0; i < 3; i++) r(24 - i * 2, 102 + i * 2, 12 + i * 2, 2, i % 2 ? "#94604a" : "#a36d55");
-    // Monkey Bar, with a monkey in the window
-    shop(41, "#5a2a33", "#2c1a22", ["MONKEY BAR"], "#c5281c", "#7d1a18", lit);
-    r(48, 93, 9, 8, "#6a3f22"); r(46, 95, 2, 3, "#6a3f22"); r(57, 95, 2, 3, "#6a3f22");
-    r(50, 95, 5, 6, "#e6b98a"); r(49, 95, 7, 2, "#e6b98a"); r(50, 96, 1, 1, "#1c1b19"); r(54, 96, 1, 1, "#1c1b19"); r(51, 99, 3, 1, "#8f2a20");
-    r(47, 101, 11, 4, "#6a3f22"); r(51, 101, 3, 1, "#c5281c");
+    // White Horse Tavern: grey clapboard, white trim and a red neon sign
+    r(41, 56, 50, 52, "#959da8"); for (let y = 58; y < 86; y += 3) r(41, y, 50, 1, "#7c8490");
+    r(40, 53, 52, 3, "#f7f1e2"); sashes([47, 63, 79], 58, 8, lit, 1);
+    r(43, 69, 46, 15, "#20252e"); sign("WHITE HORSE", 44, 71, NEON); sign("TAVERN", 54, 77, NEON);
+    r(41, 85, 50, 2, "#f7f1e2"); r(41, 87, 50, 21, "#2b313b");
+    r(61, 90, 15, 14, lit ? "#f9d77e" : "#7d97a6"); r(68, 90, 1, 14, "#2b313b");
+    r(79, 89, 9, 19, "#7a2f26"); r(81, 92, 5, 7, lit ? "#f9d77e" : "#7d97a6");
+    r(43, 89, 15, 16, "#1a1f27"); // the white horse, in neon
+    ["...1.1.....", "...11111...", "..1111111..", ".111110111.", ".1111111111", "11111111111", "1111111.111", "111111...1.", "111111.....", "1111111....", ".1111111...", "111111111.."]
+      .forEach((row, j) => [...row].forEach((v, i) => { if (v === "1") r(45 + i, 92 + j, 1, 1, "#fffbbd"); }));
     // Walk-up with a fire escape
     r(92, 48, 42, 60, "#a5523f"); r(91, 46, 44, 3, "#d8cfbb");
     windows(97, 54, 3, 13, lit, 0); windows(97, 71, 3, 13, lit, 1); windows(97, 88, 1, 13, lit, 1);
@@ -302,7 +308,7 @@
     c.globalAlpha = 1;
   }
 
-  function sfStreet(lit) {
+  function sfStreet(lit, f) {
     // Painted Victorians
     [["#8fb8c9", "#5f8ba0", "#7a2f26"], ["#ecb79d", "#cf8d72", "#2f5d50"], ["#d3dba6", "#a5b073", "#4b3a66"]].forEach(([wall, dark, door], i) => {
       const x = 3 + i * 31;
@@ -312,13 +318,16 @@
       windows(x + 4, 77, 2, 7, lit, i); windows(x + 4, 94, 2, 7, lit, i + 1); windows(x + 21, 77, 1, 1, lit, i + 1);
       r(x + 20, 91, 8, 11, door); r(x + 19, 102, 10, 2, "#d8cfbb"); r(x + 18, 104, 12, 2, "#c4baa4"); r(x + 17, 106, 13, 2, "#b0a68f");
     });
-    // Black Walnut, with a walnut in the window
-    r(97, 64, 38, 44, "#6b4630"); for (let y = 68; y < 108; y += 5) r(97, y, 38, 1, "#573725");
-    r(96, 62, 40, 3, "#33211a"); r(99, 67, 34, 14, "#33211a"); sign("BLACK", 106, 68, GOLD); sign("WALNUT", 104, 75, GOLD);
-    for (let i = 0; i < 9; i++) r(98 + i * 4, 83, 4, 5, i % 2 ? "#f0e7d2" : "#33211a");
+    // Blackwood, with a stone pot in the window and a fire table out front
+    r(97, 64, 38, 44, "#5a3d2e"); for (let y = 68; y < 108; y += 5) r(97, y, 38, 1, "#432c20");
+    r(96, 62, 40, 3, "#231815"); r(97, 69, 38, 9, "#231815"); sign("BLACKWOOD", 98, 71, GOLD);
+    for (let i = 0; i < 9; i++) r(98 + i * 4, 82, 4, 5, i % 2 ? "#f0e7d2" : "#231815");
     r(100, 90, 20, 14, lit ? "#f9d77e" : "#7d97a6"); r(123, 90, 9, 18, "#c98b2f"); r(125, 93, 5, 7, lit ? "#f9d77e" : "#7d97a6");
-    r(106, 94, 8, 8, "#a8713c"); r(105, 95, 10, 6, "#a8713c"); r(109, 93, 2, 10, "#6b4224");
-    r(107, 96, 1, 2, "#d9a565"); r(112, 96, 1, 2, "#d9a565"); r(106, 99, 2, 1, "#7d4f2a"); r(112, 99, 2, 1, "#7d4f2a");
+    r(104, 98, 12, 2, "#26262e"); r(105, 100, 10, 2, "#26262e"); r(107, 102, 6, 1, "#26262e");
+    r(105, 96, 10, 2, "#e0913a"); r(106, 95, 3, 2, "#5fa052"); r(111, 95, 3, 2, "#c5281c"); r(109, 95, 2, 2, "#f7f1e2");
+    const s = Math.floor(f / 5) % 2; r(107 + s, 91, 1, 3, "#ffffff"); r(112 - s, 91, 1, 3, "#ffffff");
+    r(135, 102, 10, 2, "#3b2a24"); r(137, 104, 6, 4, "#3b2a24");
+    r(137, 99 + s, 6, 3 - s, NEON); r(138 + s, 97 + s, 3, 4, "#ffc13d"); r(139, 100, 2, 2, "#ffe58a");
     // Palm
     r(147, 74, 3, 34, "#8a6b4a"); for (let y = 77; y < 108; y += 4) r(147, y, 3, 1, "#6d5237");
     for (let i = 0; i < 9; i++) { const y = 70 + Math.floor((i * i) / 9); r(146 - i, y, 2, 2, "#4f8a4a"); r(149 + i, y, 2, 2, "#4f8a4a"); }
@@ -373,7 +382,7 @@
     const d = c.getImageData(0, 0, W, H).data, k = TINT[p];
     for (let i = 0, j = 0; j < tone.length; i += 4, j += 3) {
       let R = d[i], G = d[i + 1], B = d[i + 2];
-      const glow = R > 232 && G > 190 && B < 190;
+      const glow = (R > 232 && G > 190 && B < 190) || (R === 255 && G === 74);
       if (!glow && !open[i / 4]) { R *= k[0]; G *= k[1]; B *= k[2]; }
       const dark = Math.max(0, 1 - (R * 0.3 + G * 0.59 + B * 0.11) / 105) * 0.6;
       tone[j] = R + (74 - R) * dark; tone[j + 1] = G + (68 - G) * dark; tone[j + 2] = B + (128 - B) * dark;
@@ -452,7 +461,7 @@
       skyline: londonSkyline, street: londonStreet, slow: bus, fast: racer, pace: 5, rest: 20 },
     { name: "New York", sun: 90, tz: "America/New_York", dog: 66,
       rise: [7, 6, 7, 6, 5, 5, 5, 6, 6, 7, 6, 7], set: [16, 17, 19, 19, 20, 20, 20, 19, 19, 18, 16, 16],
-      label: "a brownstone, Monkey Bar, a hot dog cart, a dog and a yellow cab",
+      label: "a brownstone, the White Horse Tavern, a hot dog cart, a dog and a yellow cab",
       skyline: nycSkyline, street: nycStreet, slow: cab, fast: (x, f) => bike(x, "#2f6db0", "#c5281c", f), pace: 2.4, rest: 60 },
     { name: "Toronto", sun: 85, tz: "America/Toronto", dog: 70,
       rise: [7, 7, 7, 6, 5, 5, 5, 6, 6, 7, 7, 7], set: [17, 17, 19, 20, 20, 21, 20, 20, 19, 18, 16, 16],
@@ -460,7 +469,7 @@
       skyline: torontoSkyline, street: torontoStreet, slow: streetcar, fast: (x, f) => bike(x, "#f3c93f", "#2f5d50", f), pace: 2.4, rest: 60 },
     { name: "San Francisco", sun: 97, tz: "America/Los_Angeles", dog: 81,
       rise: [7, 6, 7, 6, 6, 5, 6, 6, 6, 7, 6, 7], set: [17, 17, 19, 19, 20, 20, 20, 19, 19, 18, 17, 16],
-      label: "painted Victorian houses, Black Walnut, a dog and a cable car by the Golden Gate Bridge",
+      label: "painted Victorian houses, Blackwood, a dog and a cable car by the Golden Gate Bridge",
       skyline: sfSkyline, street: sfStreet, slow: cableCar, fast: driverless, pace: 2.4, rest: 60 },
   ];
   for (const city of CITIES) {
