@@ -13,7 +13,7 @@
   const SKY = {
     day:   { bands: ["#86aede", "#b3c7ea", "#e6d3e0", "#f9e3c0"], far: "#8898c8", lit: false },
     dusk:  { bands: ["#6b6cae", "#b283b4", "#f09c8a", "#fccb86"], far: "#8a74a8", lit: true },
-    night: { bands: ["#1b2654", "#2a3a78", "#41559a", "#7480b4"], far: "#222f63", lit: true },
+    night: { bands: ["#1b2654", "#2a3a78", "#41559a", "#7480b4"], far: "#7f8ecb", lit: true },
   };
 
   // ---- Shared pieces ----
@@ -208,10 +208,10 @@
     // A raccoon comes out on the shop roof after dark
     if (lit) {
       const w = Math.floor(f / 10) % 4 === 0 ? 1 : 0;
-      r(74, 60, 9, 5, "#c3c4cc"); r(74, 65, 2, 1, "#7f808a"); r(81, 65, 2, 1, "#7f808a");
-      r(81, 57, 6, 5, "#f0eff2"); r(81, 56, 1, 1, "#7f808a"); r(86, 56, 1, 1, "#7f808a");
+      r(74, 60, 9, 5, "#5e6068"); r(74, 65, 2, 1, "#2b2c33"); r(81, 65, 2, 1, "#2b2c33");
+      r(81, 57, 6, 5, "#8a8c94"); r(81, 56, 1, 1, "#2b2c33"); r(86, 56, 1, 1, "#2b2c33");
       r(81, 59, 6, 1, "#1c1b19"); r(82, 59, 1, 1, "#f7f4ea"); r(85, 59, 1, 1, "#f7f4ea");
-      for (let i = 0; i < 6; i++) r(73 - i, 61 - (i > 2 ? w + 1 : 0), 1, 2, i % 2 ? "#7f808a" : "#f0eff2");
+      for (let i = 0; i < 6; i++) r(73 - i, 61 - (i > 2 ? w + 1 : 0), 1, 2, i % 2 ? "#2b2c33" : "#8a8c94");
     }
     // Maple
     r(146, 84, 3, 24, "#5a4030");
